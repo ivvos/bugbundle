@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640" role="img" aria-label="BugBundle terminal output: Wired-style banner and at-a-glance panel">
+  <defs>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0a11"/>
+      <stop offset="1" stop-color="#06060a"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#000000" opacity="0.3"/>
+    </pattern>
+    <clipPath id="winClip">
+      <rect x="20" y="20" width="960" height="600" rx="12"/>
+    </clipPath>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+      .art { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 15px; font-weight: 700; fill: #ff2e63; }
+      .side { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 15px; }
+      .label { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 14px; fill: #ff9ecb; }
+      .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 15px; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="640" fill="#040407"/>
+  <rect x="20" y="20" width="960" height="600" rx="12" fill="url(#win)" stroke="#ff2e63" stroke-width="1.2" stroke-opacity="0.55"/>
+
+  <path d="M20 32 Q20 20 32 20 H968 Q980 20 980 32 V64 H20 Z" fill="#101019"/>
+  <line x1="20" y1="64" x2="980" y2="64" stroke="#ff2e63" stroke-opacity="0.35"/>
+  <circle cx="48" cy="42" r="6" fill="#ff2e63"/>
+  <circle cx="68" cy="42" r="6" fill="#ff9ecb"/>
+  <circle cx="88" cy="42" r="6" fill="#6be7ff" opacity="0.85"/>
+  <text x="500" y="47" class="mono" font-size="13" fill="#8b90a6" text-anchor="middle" letter-spacing="2">bugbundle — read-only local trace</text>
+
+  <g class="art">
+    <text x="58" y="102">██████╗ ██╗   ██╗ ██████╗</text>
+    <text x="58" y="127">██╔══██╗██║   ██║██╔════╝</text>
+    <text x="58" y="152">██████╔╝██║   ██║██║  ███╗</text>
+    <text x="58" y="177">██╔══██╗██║   ██║██║   ██║</text>
+    <text x="58" y="202">██████╔╝╚██████╔╝╚██████╔╝</text>
+    <text x="58" y="227">╚═════╝  ╚═════╝  ╚═════╝</text>
+  </g>
+  <g class="side">
+    <text x="380" y="102" fill="#ececf5" font-weight="700" font-size="16" letter-spacing="2">B U G B U N D L E</text>
+    <text x="380" y="127" fill="#ff9ecb">present day. present time.</text>
+    <text x="380" y="152" fill="#8b90a6">privacy-first linux diagnostics</text>
+    <text x="380" y="177" fill="#6be7ff">v0.1.0 // local only</text>
+  </g>
+
+  <text x="58" y="261" class="mono" font-size="14">
+    <tspan fill="#ff2e63">░▒▓█▓▒░</tspan><tspan fill="#8b90a6"> local trace </tspan><tspan fill="#ff2e63">░▒▓█▓▒░</tspan>
+  </text>
+
+  <text x="58" y="291" class="mono" font-size="14" fill="#c98a9e">▸ reading the local layer…</text>
+
+  <rect x="56" y="312" width="860" height="228" fill="#ff2e63" fill-opacity="0.025" stroke="#ff2e63" stroke-width="1.3" stroke-opacity="0.75"/>
+  <rect x="64" y="300" width="250" height="24" fill="#08080d"/>
+  <text x="74" y="317" class="mono" font-size="15" font-weight="700" fill="#ff9ecb">layer 01 // at a glance</text>
+
+  <text x="74" y="348" class="label">verdict</text>
+  <text x="190" y="348" class="value" fill="#6be7ff" font-weight="700">✔ no confirmed problems</text>
+
+  <text x="74" y="375" class="label">findings</text>
+  <text x="190" y="375" class="value" fill="#6be7ff">● 2 info</text>
+
+  <text x="74" y="402" class="label">status</text>
+  <text x="190" y="402" class="value"><tspan fill="#ececf5">2 confirmed</tspan><tspan fill="#8b90a6"> · </tspan><tspan fill="#8b90a6">0 possible</tspan></text>
+
+  <text x="74" y="429" class="label">wireless</text>
+  <text x="190" y="429" class="value"><tspan fill="#ececf5" font-weight="700">wlp4s0</tspan><tspan fill="#8b90a6"> · channel </tspan><tspan fill="#ececf5">44</tspan></text>
+
+  <text x="74" y="456" class="label">service</text>
+  <text x="190" y="456" class="value"><tspan fill="#8b90a6">NetworkManager </tspan><tspan fill="#78ffbe" font-weight="700">active</tspan><tspan fill="#8b90a6"> · radio </tspan><tspan fill="#78ffbe">enabled</tspan></text>
+
+  <text x="74" y="483" class="label">privacy</text>
+  <text x="190" y="483" class="value"><tspan fill="#ececf5">10 values redacted</tspan><tspan fill="#8b90a6"> · logs </tspan><tspan fill="#ececf5">excluded (default)</tspan></text>
+
+  <text x="74" y="510" class="label">trace</text>
+  <text x="190" y="510" class="value"><tspan fill="#ececf5">0.11s</tspan><tspan fill="#8b90a6"> · </tspan><tspan fill="#ececf5">3 interfaces</tspan><tspan fill="#8b90a6"> · </tspan><tspan fill="#ececf5">1 wireless</tspan></text>
+
+  <line x1="56" y1="560" x2="916" y2="560" stroke="#5a5e73" stroke-opacity="0.5"/>
+  <rect x="64" y="549" width="262" height="22" fill="#08080d"/>
+  <text x="74" y="565" class="mono" font-size="15" font-weight="700" fill="#ff9ecb">layer 02 // report preview</text>
+
+  <text x="58" y="586" class="mono" font-size="14" fill="#ececf5" font-weight="700"># BugBundle Wi-Fi Diagnostic Report</text>
+  <text x="58" y="609" class="mono" font-size="14"><tspan fill="#6be7ff" font-weight="700">✔</tspan><tspan fill="#ececf5"> Report written to: report.md</tspan></text>
+
+  <rect x="20" y="20" width="960" height="600" rx="12" fill="url(#scan)" opacity="0.5" clip-path="url(#winClip)"/>
+</svg>

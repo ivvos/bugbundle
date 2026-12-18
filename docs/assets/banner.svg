@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="BugBundle — present day. present time.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#09090f"/>
+      <stop offset="1" stop-color="#030305"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="60%">
+      <stop offset="0" stop-color="#ff2e63" stop-opacity="0.24"/>
+      <stop offset="0.55" stop-color="#ff2e63" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#ff2e63" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#000000" opacity="0.32"/>
+    </pattern>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <clipPath id="sliceA"><rect x="0" y="166" width="1280" height="7"/></clipPath>
+    <clipPath id="sliceB"><rect x="0" y="214" width="1280" height="5"/></clipPath>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+      .title { font-weight: 700; font-size: 120px; letter-spacing: 12px; text-anchor: middle; }
+      .tag { font-size: 27px; letter-spacing: 6px; text-anchor: middle; }
+      .sub { font-size: 16px; letter-spacing: 2.5px; text-anchor: middle; }
+      .meta { font-size: 13px; letter-spacing: 3px; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="420" fill="url(#bg)"/>
+  <rect width="1280" height="420" fill="url(#glow)"/>
+
+  <g fill="none" stroke="#ff2e63" stroke-width="1" opacity="0.2">
+    <path d="M-20 338 C 170 318 250 240 430 248 S 720 320 920 208 S 1180 120 1300 150"/>
+    <path d="M-20 88 C 160 100 262 172 432 150 S 770 58 990 110 S 1200 208 1300 188"/>
+    <path d="M120 440 C 142 320 300 300 342 190 S 322 60 420 -10"/>
+    <path d="M1160 440 C 1140 330 980 300 952 200 S 992 70 880 -10"/>
+    <path d="M640 440 C 622 362 662 300 640 240"/>
+  </g>
+  <g fill="#ff2e63" opacity="0.55">
+    <circle cx="430" cy="248" r="2.4"/>
+    <circle cx="920" cy="208" r="2.4"/>
+    <circle cx="432" cy="150" r="2.4"/>
+    <circle cx="990" cy="110" r="2.4"/>
+    <circle cx="342" cy="190" r="2.4"/>
+    <circle cx="952" cy="200" r="2.4"/>
+    <circle cx="640" cy="240" r="2.4"/>
+  </g>
+
+  <g fill="none" stroke="#ff2e63" stroke-width="2" opacity="0.8">
+    <path d="M26 58 V26 H58"/>
+    <path d="M1254 58 V26 H1222"/>
+    <path d="M26 362 V394 H58"/>
+    <path d="M1254 362 V394 H1222"/>
+  </g>
+
+  <text x="60" y="56" class="mono meta" fill="#ff9ecb" opacity="0.85">LAYER 00 // LOCAL TRACE</text>
+  <text x="1220" y="56" class="mono meta" fill="#6be7ff" text-anchor="end">v0.1.0</text>
+
+  <g class="mono title">
+    <text x="640" y="236" fill="#ff2e63" filter="url(#soft)" opacity="0.7">BUGBUNDLE</text>
+    <text x="633" y="238" fill="#6be7ff" opacity="0.5">BUGBUNDLE</text>
+    <text x="647" y="234" fill="#ff9ecb" opacity="0.5">BUGBUNDLE</text>
+    <text x="640" y="236" fill="#ff2e63">BUGBUNDLE</text>
+  </g>
+  <g class="mono title">
+    <g clip-path="url(#sliceA)">
+      <text x="654" y="236" fill="#6be7ff" opacity="0.9">BUGBUNDLE</text>
+    </g>
+    <g clip-path="url(#sliceB)">
+      <text x="626" y="236" fill="#ff9ecb" opacity="0.9">BUGBUNDLE</text>
+    </g>
+  </g>
+
+  <line x1="330" y1="281" x2="520" y2="281" stroke="#ff2e63" stroke-width="1" opacity="0.55"/>
+  <line x1="760" y1="281" x2="950" y2="281" stroke="#ff2e63" stroke-width="1" opacity="0.55"/>
+  <rect x="290" y="276" width="9" height="10" fill="#ff9ecb" opacity="0.7"/>
+  <rect x="981" y="276" width="9" height="10" fill="#ff9ecb" opacity="0.7"/>
+
+  <text x="640" y="300" class="mono tag" fill="#ff9ecb">present day. present time.</text>
+  <text x="640" y="336" class="mono sub" fill="#9aa0b8">privacy-first linux diagnostics  //  local only  //  nothing uploaded</text>
+
+  <g opacity="0.75">
+    <rect x="60" y="372" width="10" height="10" fill="#ff2e63"/>
+    <rect x="74" y="372" width="6" height="10" fill="#ff9ecb" opacity="0.65"/>
+    <rect x="84" y="372" width="4" height="10" fill="#ff2e63" opacity="0.55"/>
+    <rect x="92" y="372" width="14" height="10" fill="#6be7ff" opacity="0.55"/>
+    <rect x="110" y="372" width="5" height="10" fill="#ff2e63" opacity="0.4"/>
+    <rect x="1168" y="372" width="5" height="10" fill="#ff2e63" opacity="0.4"/>
+    <rect x="1177" y="372" width="14" height="10" fill="#6be7ff" opacity="0.55"/>
+    <rect x="1195" y="372" width="4" height="10" fill="#ff2e63" opacity="0.55"/>
+    <rect x="1203" y="372" width="6" height="10" fill="#ff9ecb" opacity="0.65"/>
+    <rect x="1213" y="372" width="10" height="10" fill="#ff2e63"/>
+  </g>
+
+  <rect width="1280" height="420" fill="url(#scan)" opacity="0.55"/>
+</svg>
