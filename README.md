@@ -1,222 +1,213 @@
+<div align="center">
+
 # BugBundle
 
-**Privacy-first Linux diagnostics for better bug reports.**
+### Privacy-first Linux diagnostics for better bug reports.
 
-BugBundle is a local-only command-line tool that gathers the technical context
-maintainers and support communities ask for, redacts identifying values, and
-produces a clean Markdown or JSON report that you review before sharing.
+Turn Wi-Fi troubleshooting data into a clear support report — inspect it locally before you share it.
+
+<p>
+  <a href="https://github.com/ivvos/bugbundle/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ivvos/bugbundle?style=flat-square&color=7c3aed"></a>
+  <a href="https://github.com/ivvos/bugbundle/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white">
+  <img alt="Platform: Linux" src="https://img.shields.io/badge/platform-Linux-facc15?style=flat-square&logo=linux&logoColor=111827">
+</p>
+
+<p>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#what-it-collects">Features</a> ·
+  <a href="#privacy-by-design">Privacy</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
+
+</div>
+
+---
+
+## What is BugBundle?
+
+BugBundle is a local-only command-line tool for collecting the technical context people commonly need when troubleshooting Linux Wi-Fi problems. It gathers system, network, adapter, driver, and service information, redacts identifying values, and creates a Markdown or JSON report for you to review before sharing.
 
 > **No uploads. No passwords. No root. No system changes.**
+>
+> Redaction is best-effort: always inspect the complete report before sharing it.
 
-Version 0.1 ships one module: **Wi-Fi diagnostics**.
+## What it collects
 
----
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>System context</h3>
+      <ul>
+        <li>Distribution and release information</li>
+        <li>Kernel, architecture, and Python version</li>
+        <li>Redacted hostname</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Network &amp; Wi-Fi</h3>
+      <ul>
+        <li>Interfaces, addresses, routes, and link state</li>
+        <li>Wireless radio block state</li>
+        <li>Channel, frequency, width, and TX power</li>
+        <li>NetworkManager, iwd, and networkd status when available</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Hardware &amp; drivers</h3>
+      <ul>
+        <li>Wireless and PCI/USB adapter details</li>
+        <li>Driver, firmware, version, and bus information when available</li>
+        <li>Sysfs fallback information</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Diagnostic context</h3>
+      <ul>
+        <li>Missing utilities and command failures</li>
+        <li>Timeouts recorded as report data</li>
+        <li>Confirmed observations separated from possible causes</li>
+        <li>SHA-256 report fingerprint</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-## Features (v0.1)
+## Quick start
 
-**System information**
-- Distribution name/ID/version from `/etc/os-release`
-- Kernel release, architecture, Python version
-- Redacted hostname
-
-**Network information**
-- Interface discovery via `ip -j addr show` and sysfs
-- Wireless interface detection via sysfs and `iw dev`
-- Interface state, flags, MTU, carrier and link mode
-- IP addresses (IPv4/IPv6) with redacted values, prefixes and scope retained
-- Default routes with redacted gateways
-- Wi-Fi radio state (soft/hard block) via `rfkill` or sysfs
-- NetworkManager status via `nmcli` (optional)
-- iwd status via `systemctl`/`iwctl` (optional)
-- systemd-networkd status (optional)
-- Channel, frequency, width and TX power via `iw`
-
-**Hardware and drivers**
-- Wireless/PCI adapters via `lspci -nnk` and `lsusb`
-- Driver, version, firmware version and bus info via `ethtool -i` and `modinfo`
-- sysfs driver fallback
-
-**Diagnostics**
-- Utility availability and missing dependencies
-- Command failures and timeouts recorded as data
-- Findings explicitly split into **confirmed observations** and **possible causes**
-- Optional, opt-in journal excerpts for NetworkManager / iwd / systemd-networkd
-- SHA-256 fingerprint of each report payload
-
----
-
-## Installation
-
-### Arch Linux (recommended: virtual environment)
+**Requirements:** Linux and Python 3.10 or newer. BugBundle has no runtime dependencies outside the Python standard library.
 
 ```bash
-sudo pacman -S python python-pip
+# Get the source
 git clone https://github.com/ivvos/bugbundle.git
 cd bugbundle
+
+# Create and activate an isolated environment
 python -m venv .venv
 source .venv/bin/activate
+
+# Install BugBundle
 python -m pip install -e .
+
+# Check the command is available
 bugbundle --version
 ```
 
-### Arch Linux (system tools only)
+### Optional system utilities
+
+On Arch Linux, these packages provide the most useful diagnostic coverage:
 
 ```bash
 sudo pacman -S iproute2 iw rfkill pciutils usbutils ethtool kmod
 ```
 
-BugBundle works if some of these are missing — it records the gap instead of
-failing. `ip` provides the most useful baseline.
-
-### Development install from source (any distribution)
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e '.[dev]'
-python -m pytest
-```
-
-Requires Python 3.10+. There are **no runtime dependencies** outside the
-standard library.
-
----
+BugBundle can still run when some utilities are missing; it records unavailable tools rather than treating every missing dependency as a fatal error. `ip` provides the most useful baseline.
 
 ## Usage
 
-```bash
-# Generate a Wi-Fi report (interactive confirmation before writing)
-bugbundle collect wifi
+Generate a Wi-Fi report. In an interactive terminal, BugBundle previews the report and asks before writing it:
 
-# Write to a specific file
+```bash
+bugbundle collect wifi
+```
+
+Choose an output path or format:
+
+```bash
+# Markdown report
 bugbundle collect wifi --output report.md
 
-# JSON output (format can also be inferred from a .json output path)
+# JSON report
 bugbundle collect wifi --format json
 bugbundle collect wifi --output report.json
 
-# Print the report to stdout without writing a file
+# Print JSON to the terminal without creating a file
 bugbundle collect wifi --stdout --format json
-
-# Include optional, redacted service logs (off by default)
-bugbundle collect wifi --include-logs --output report-with-logs.md
-
-# Skip the confirmation prompt (useful in scripts)
-bugbundle collect wifi --yes --output report.md
-
-# Overwrite an existing report file without prompting
-bugbundle collect wifi --force --output report.md
-
-# Change the per-command timeout (seconds)
-bugbundle collect wifi --timeout 10
-
-# Other commands
-bugbundle modules
-bugbundle --version
-python -m bugbundle --version
 ```
 
-In an interactive terminal, BugBundle prints a report preview and asks before
-writing a file. When stdin is not a terminal (for example in a script), it
-writes directly; use `--stdout` to avoid creating files entirely. Reports are
-written with `0600` permissions. An existing output file is **never** silently
-overwritten: in a non-interactive context the command refuses and exits non-zero
-unless `--force` is given.
+Optional controls:
 
-### Exit codes
+```bash
+# Include redacted service journal excerpts (opt-in; off by default)
+bugbundle collect wifi --include-logs --output report-with-logs.md
 
-| Code | Meaning |
+# Skip the interactive confirmation (useful in scripts)
+bugbundle collect wifi --yes --output report.md
+
+# Replace an existing output file explicitly
+bugbundle collect wifi --force --output report.md
+
+# Set the per-command timeout in seconds
+bugbundle collect wifi --timeout 10
+
+# List available modules and print the installed version
+bugbundle modules
+bugbundle --version
+```
+
+### Safe output handling
+
+- Reports are created with owner-only permissions (`0600`).
+- Existing report files are never silently overwritten. Use `--force` to replace one.
+- In non-interactive use, BugBundle writes directly unless `--stdout` is selected.
+- Findings distinguish confirmed observations from possible causes; they do not claim to have fixed a problem.
+
+## Privacy by design
+
+BugBundle is designed to minimise what leaves your machine — because nothing is uploaded by the tool.
+
+| Protection | Behaviour |
 | --- | --- |
-| `0` | Report generated and written (or printed with `--stdout`) |
-| `1` | Report not written: declined at the prompt, write error, or existing file without `--force` |
-| `2` | Usage error (for example `--timeout 0` or an invalid argument) |
+| Local execution | No telemetry, cloud service, upload, or network connection initiated by BugBundle. |
+| Secret exclusion | Does not read Wi-Fi passwords, PSKs, authentication tokens, connection profiles, provisioning files, or environment variables into reports. |
+| Identifier redaction | Scrubs IP addresses, SSIDs/BSSIDs, usernames, home paths, hostnames, and email addresses. MAC addresses retain only the vendor prefix. |
+| Optional logs | Journal excerpts are collected only with `--include-logs`; collection is limited and the same redaction is applied. |
+| No privileged changes | Does not use `sudo`, change system configuration, restart services, or install/remove packages. |
+| Safer command execution | Uses a fixed command allow-list, `shell=False`, a minimal environment, and timeouts. |
 
----
+**Important:** pattern-based redaction cannot guarantee that every unexpected free-form value is removed. Review the full report yourself before sharing it.
 
-## Example output
+## Supported scope
 
-A Markdown report contains these sections:
-
-1. Report metadata (including SHA-256 fingerprint)
-2. System information
-3. Network interfaces and routes
-4. Wireless adapter information
-5. Driver information
-6. Network service status
-7. Diagnostic findings (confirmed findings vs. possible causes)
-8. Command execution issues and utility availability
-9. Privacy and redaction summary
-10. Optional logs (only when `--include-logs` was used)
-
-Findings never claim that an issue was fixed. A finding such as "Default route
-may not use the Wi-Fi interface" is labelled **possible**, whereas "No default
-route is configured" is labelled **confirmed** when the routing table was
-actually read.
-
----
-
-## Privacy policy
-
-BugBundle is built around data minimisation:
-
-- **Everything is generated locally.** No network sockets, no uploads, no
-  telemetry, no cloud integrations.
-- **No secrets are collected.** Wi-Fi passwords, PSKs, authentication tokens,
-  NetworkManager connection files, iwd provisioning files and environment
-  variables are never read into a report.
-- **Identifiers are redacted.** MAC addresses keep only the vendor OUI
-  (`aa:bb:cc:xx:xx:xx`); IP addresses become `[REDACTED_IPV4]` / `[REDACTED_IPV6]`;
-  SSIDs/BSSIDs, usernames, home paths, hostnames and e-mail addresses are
-  scrubbed. Loopback addresses are kept because they identify no host.
-- **Logs are strictly opt-in.** They are only fetched with `--include-logs`,
-  through `journalctl`, limited to the last 24 hours and 120 entries per unit,
-  and redacted with the same engine.
-- **Redaction is best effort.** Pattern-based redaction cannot guarantee that
-  unexpected free-form text is clean. **Always inspect the complete report
-  before sharing it.** The report itself repeats this warning.
-- **No privileged operations.** BugBundle never uses `sudo`, becomes root,
-  modifies configuration, restarts services, or installs/removes packages.
-- **Safe command execution.** External commands use `subprocess.run` with
-  `shell=False`, a fixed allow-list, a minimal environment and timeouts.
-
-See [docs/PRIVACY.md](docs/PRIVACY.md) for the full policy and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for implementation details.
-
----
-
-## Supported and unsupported capabilities
-
-| Area | Status |
+| Capability | Status |
 | --- | --- |
-| Wi-Fi diagnostics on Arch Linux | Supported (primary target) |
-| Fedora, Ubuntu, Debian and other distributions | Expected to work; distribution-independent parsers |
-| NetworkManager, iwd, systemd-networkd | Status detected when available |
+| Wi-Fi diagnostics on Arch Linux | Supported; primary target |
+| Fedora, Ubuntu, Debian, and other Linux distributions | Expected to work; distribution-independent parsers |
+| NetworkManager, iwd, and systemd-networkd status | Detected when available |
 | Markdown and JSON reports | Supported |
-| Optional journal logs | Supported, opt-in |
-| Password/secret collection | **Never supported** |
-| Automatic fixes, service changes, package changes | **Never supported** |
-| Network uploads / telemetry | **Never supported** |
-| GUI, AI/cloud integrations | Not in v0.1 |
-| Audio, Bluetooth, display/GPU, boot, storage, USB modules | Planned, not implemented |
+| Optional service journal excerpts | Supported; opt-in |
+| Automatic fixes or system configuration changes | Not supported by design |
+| Password or secret collection | Never supported |
+| Uploads or telemetry | Never supported |
+| Bluetooth, audio, display/GPU, boot, storage, and USB diagnostic modules | Planned; not implemented |
 
----
+## Documentation
+
+- [Privacy policy](docs/PRIVACY.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Development guide](docs/DEVELOPMENT.md)
 
 ## Contributing
 
-Contributions are welcome. Please keep the privacy guarantees intact and add
-tests for every collector.
+Contributions are welcome. Please preserve the privacy guarantees and add tests for every collector or behaviour change.
 
 ```bash
-git clone https://github.com/ivvos/bugbundle.git
-cd bugbundle
-python -m venv .venv && source .venv/bin/activate
-pip install -e '.[dev]'
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
 python -m pytest
 ```
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the project layout, testing
-approach and the process for adding a new diagnostic module.
+Before opening a pull request, run the test suite and review your changes for accidental collection or disclosure of sensitive data.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+BugBundle is released under the [MIT License](LICENSE).
+
+---
+
+<div align="center">
+  <sub>Built for safer, clearer Linux troubleshooting.</sub>
+</div>
