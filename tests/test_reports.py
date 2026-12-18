@@ -44,6 +44,16 @@ def test_markdown_report_structure(make_report, redactor):
     assert_no_secrets(text)
 
 
+def test_markdown_has_at_a_glance_summary(make_report, redactor):
+    text = markdown.render(make_report(), redactor)
+    assert text.index("## At a glance") < text.index("## 1. Report metadata")
+    assert "| Verdict |" in text
+    assert "| Findings |" in text
+    assert "| Wireless |" in text
+    assert "confirmed" in text and "possible" in text
+    assert_no_secrets(text)
+
+
 def test_markdown_has_no_logs_section_without_opt_in(make_report, redactor):
     text = markdown.render(make_report(), redactor)
     assert "## 10. Optional logs" not in text

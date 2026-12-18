@@ -12,11 +12,14 @@ from typing import Any, TextIO
 
 from . import __version__
 from .collector.wifi import collect_wifi_report
+from .models import Finding, Report
 from .privacy import Redactor
 from .reporter import json_report, markdown
+from .ui import BOLD, DIM, PINK, RED, SEVERITY_STYLE, Console
 from .utils.commands import CommandRunner
 
 PREVIEW_LINES = 18
+SEVERITY_ORDER = ("error", "warning", "info")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,6 +31,11 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--version", action="version", version=f"bugbundle {__version__}")
+    parser.add_argument(
+        "--no-color",
+        action="store_true",
+        help="disable ANSI styling (also honoured: NO_COLOR, TERM=dumb)",
+    )
     subparsers = parser.add_subparsers(dest="command")
 
     subparsers.add_parser("modules", help="list available diagnostic modules")
@@ -85,21 +93,88 @@ def _warn_if_root(stderr: TextIO) -> None:
         )
 
 
+def _severity_counts(findings: list[Finding]) -> dict[str, int]:
+    counts = {name: 0 for name in SEVERITY_ORDER}
+    for finding in findings:
+        counts[finding.severity] = counts.get(finding.severity, 0) + 1
+    return counts
+
+
+def _glance_rows(report: Report, redactor: Redactor) -> list[str]:
+    """Build the plain-text rows shown in the terminal 'at a glance' panel."""
+    severity = _severity_counts(report.findings)
+    confirmed = sum(1 for f in report.findings if f.status == "confirmed")
+    possible = sum(1 for f in report.findings if f.status == "possible")
+
+    parts: list[str] = []
+    for name in SEVERITY_ORDER:
+        count = severity.get(name, 0)
+        if count:
+            glyph = SEVERITY_STYLE.get(name, ("?", ""))[0]
+            if name == "info":
+                label = "info"
+            else:
+                label = name if count == 1 else f"{name}s"
+            parts.append(f"{glyph} {count} {label}")
+
+    device = report.wireless_devices[0] if report.wireless_devices else None
+    if device is None:
+        wireless = "not detected"
+    elif device.channel:
+        wireless = f"{device.interface} \u00b7 channel {device.channel}"
+    else:
+        wireless = device.interface
+
+    services = report.services
+    service_line = (
+        f"NetworkManager {services.network_manager.state} "
+        f"\u00b7 radio {services.wifi_radio}"
+    )
+
+    redactions = sum(redactor.summary().get("redacted_values", {}).values())
+    logs = "included (opt-in)" if report.logs else "excluded (default)"
+
+    return [
+        f"findings   {' \u00b7 '.join(parts) or 'none'}",
+        f"status     {confirmed} confirmed \u00b7 {possible} possible",
+        f"wireless   {wireless}",
+        f"service    {service_line}",
+        f"privacy    {redactions} values redacted \u00b7 logs {logs}",
+    ]
+
+
+def _print_preview(console: Console, text: str) -> None:
+    lines = text.splitlines()
+    if console.color:
+        console.rule("layer 02 // report preview")
+        console.line("\n".join(lines[:PREVIEW_LINES]))
+        console.hint(f"\u2026 {len(lines)} lines total")
+    else:
+        console.line("Report preview (first lines):")
+        console.line("\n".join(lines[:PREVIEW_LINES]))
+        console.line(f"... ({len(lines)} lines total)")
+
+
 def _collect_wifi(
     args: argparse.Namespace,
-    out: TextIO,
-    stderr: TextIO,
+    console: Console,
+    err_console: Console,
     *,
     runner: CommandRunner | None = None,
     redactor: Redactor | None = None,
     interactive: bool | None = None,
 ) -> int:
+    out = console.stream
     if args.timeout <= 0:
-        print("error: --timeout must be greater than zero", file=stderr)
+        err_console.line("error: --timeout must be greater than zero")
         return 2
-    _warn_if_root(stderr)
+    _warn_if_root(err_console.stream)
     active_runner = runner if runner is not None else CommandRunner(timeout=args.timeout)
     active_redactor = redactor if redactor is not None else _default_redactor()
+
+    if console.color and not args.stdout:
+        console.banner(__version__)
+        console.status("reading the local layer\u2026")
 
     try:
         report = collect_wifi_report(
@@ -114,17 +189,20 @@ def _collect_wifi(
             text = markdown.render(report, active_redactor)
             extension = "md"
     except (OSError, ValueError) as exc:
-        print(f"error: report generation failed: {exc.__class__.__name__}", file=stderr)
+        err_console.error(f"error: report generation failed: {exc.__class__.__name__}")
         return 1
 
     if args.stdout:
         out.write(text)
         return 0
 
-    lines = text.splitlines()
-    print("Report preview (first lines):", file=out)
-    print("\n".join(lines[:PREVIEW_LINES]), file=out)
-    print(f"... ({len(lines)} lines total)", file=out)
+    if console.color:
+        console.line()
+        console.panel("layer 01 // at a glance", _glance_rows(report, active_redactor))
+        console.line()
+
+    _print_preview(console, text)
+    console.line()
 
     write_report = True
     is_interactive = interactive if interactive is not None else sys.stdin.isatty()
@@ -135,23 +213,25 @@ def _collect_wifi(
     if destination.exists() and not args.force:
         if is_interactive and not args.yes:
             try:
-                answer = input(f"File {destination} exists. Overwrite? [y/N]: ")
+                answer = console.ask(f"{destination} exists. Overwrite?", default="n")
             except (EOFError, KeyboardInterrupt):
                 answer = "n"
             write_report = answer.strip().lower() in {"y", "yes"}
         else:
-            print(f"error: {destination} already exists (use --force to overwrite)", file=stderr)
+            err_console.error(
+                f"error: {destination} already exists (use --force to overwrite)"
+            )
             return 1
 
     if is_interactive and not args.yes and not destination.exists():
         try:
-            answer = input(f"Write this report to disk? [y/N]: ")
+            answer = console.ask("Write this report to disk?", default="n")
         except (EOFError, KeyboardInterrupt):
             answer = "n"
         write_report = answer.strip().lower() in {"y", "yes"}
 
     if not write_report:
-        print("No file was written. Nothing was uploaded.", file=out)
+        console.warn("No file was written. Nothing was uploaded.")
         return 1
 
     try:
@@ -160,14 +240,11 @@ def _collect_wifi(
         # Reports can contain system details; keep them owner-readable only.
         os.chmod(destination, 0o600)
     except OSError as exc:
-        print(f"error: could not write {destination}: {exc.__class__.__name__}", file=stderr)
+        err_console.error(f"error: could not write {destination}: {exc.__class__.__name__}")
         return 1
 
-    print(f"\nReport written to: {destination}", file=out)
-    print(
-        "Review the complete report before sharing it. Redaction is best-effort.",
-        file=out,
-    )
+    console.ok(f"Report written to: {destination}")
+    console.hint("Review the complete report before sharing it. Redaction is best-effort.")
     return 0
 
 
@@ -185,6 +262,9 @@ def main(
     args = parser.parse_args(argv)
     out: TextIO = stdout if stdout is not None else sys.stdout
     err: TextIO = stderr if stderr is not None else sys.stderr
+    color = False if getattr(args, "no_color", False) else None
+    console = Console(out, color=color)
+    err_console = Console(err, color=color)
     extra: dict[str, Any] = {
         "runner": runner,
         "redactor": redactor,
@@ -192,17 +272,25 @@ def main(
     }
 
     if args.command is None:
+        if console.color:
+            console.banner(__version__)
         parser.print_help(file=out)
         return 0
     if args.command == "modules":
-        print("Available diagnostic modules:", file=out)
-        print("  wifi    Wi-Fi diagnostics (v0.1)", file=out)
-        print("", file=out)
-        print("Planned for later releases (not implemented):", file=out)
+        if console.color:
+            console.banner(__version__)
+            console.rule("layer 00 // modules")
+        console.line("Available diagnostic modules:" if not console.color else "  // available layers")
+        ready = console.paint("\u25cf", RED, BOLD) if console.color else "-"
+        badge = f"   {console.paint('ready', PINK)}" if console.color else ""
+        console.line(f"  {ready} wifi      Wi-Fi diagnostics (v0.1){badge}")
+        console.line()
+        console.line("Planned for later releases (not implemented):")
+        planned = console.paint("\u25cb", DIM) if console.color else "-"
         for name in ("audio", "bluetooth", "display/gpu", "boot/systemd", "storage", "usb"):
-            print(f"  {name}", file=out)
+            console.line(f"  {planned} {name}")
         return 0
     if args.command == "collect":
-        return _collect_wifi(args, out, err, **extra)
+        return _collect_wifi(args, console, err_console, **extra)
     parser.print_help(file=out)
     return 2

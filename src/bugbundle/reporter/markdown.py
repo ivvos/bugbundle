@@ -34,6 +34,60 @@ def _section(number: int, title: str) -> list[str]:
     return [f"## {number}. {title}", ""]
 
 
+SEVERITY_GLYPH = {"error": "\u2716", "warning": "\u25b2", "info": "\u25cf"}
+
+
+def _glance(data: dict[str, Any]) -> list[str]:
+    """Top-of-report summary so a reader gets the verdict in one screen."""
+    findings = data["diagnostics"]["findings"]
+    confirmed = [f for f in findings if f["status"] == "confirmed"]
+    possible = [f for f in findings if f["status"] == "possible"]
+
+    counts = {"error": 0, "warning": 0, "info": 0}
+    for finding in findings:
+        counts[finding["severity"]] = counts.get(finding["severity"], 0) + 1
+
+    if any(f["severity"] in {"error", "warning"} for f in confirmed):
+        verdict = "\u2716 Action recommended"
+    elif confirmed:
+        verdict = "\u2714 No confirmed problems"
+    else:
+        verdict = "\u25b1 Not enough evidence"
+
+    severity_bits = [
+        f"{SEVERITY_GLYPH[name]} {counts[name]} {name}"
+        for name in ("error", "warning", "info")
+        if counts.get(name)
+    ] or ["none"]
+
+    devices = data["wireless"]["devices"]
+    if devices:
+        device = devices[0]
+        wireless = str(device["interface"])
+        if device.get("channel"):
+            wireless += f" (channel {device['channel']})"
+    else:
+        wireless = "not detected"
+
+    service_state = data["services"]["network_manager"]["state"]
+    summary = data["privacy"]["redaction_summary"]["redacted_values"]
+    redactions = sum(summary.values())
+    logs = "included (opt-in)" if data["logs"] is not None else "excluded (default)"
+
+    rows = [
+        ["Verdict", verdict],
+        ["Findings", f"{len(confirmed)} confirmed \u00b7 {len(possible)} possible"],
+        ["Severity mix", " \u00b7 ".join(severity_bits)],
+        ["Wireless", wireless],
+        ["NetworkManager", service_state],
+        ["Privacy", f"{redactions} redaction operations \u00b7 logs {logs}"],
+    ]
+    lines = ["## At a glance", ""]
+    lines += _table(["Check", "Result"], rows)
+    lines.append("")
+    return lines
+
+
 def render(report: Report, redactor: Redactor) -> str:
     """Render a UTF-8 Markdown report string."""
     data = finalize_payload(report, redactor)
@@ -51,6 +105,8 @@ def render(report: Report, redactor: Redactor) -> str:
     lines: list[str] = [
         "# BugBundle Wi-Fi Diagnostic Report",
         "",
+        "*present day. present time.*",
+        "",
         f"**Generated:** {_cell(meta['generated_at'])}  ",
         f"**Tool:** {_cell(meta['tool'])} {_cell(meta['version'])}  ",
         f"**Module:** {_cell(meta['module'])}",
@@ -59,6 +115,8 @@ def render(report: Report, redactor: Redactor) -> str:
         "yourself and remove anything you do not want to share.",
         "",
     ]
+
+    lines += _glance(data)
 
     # 1. Metadata
     lines += _section(1, "Report metadata")
@@ -249,8 +307,9 @@ def render(report: Report, redactor: Redactor) -> str:
             lines.append("")
             continue
         for finding in selected:
+            glyph = SEVERITY_GLYPH.get(finding["severity"], "\u25cf")
             lines.append(
-                f"- **[{finding['severity'].upper()}] {finding['title']}** "
+                f"- **{glyph} [{finding['severity'].upper()}] {finding['title']}** "
                 f"({finding['category']}) — {finding['detail']}"
             )
             for evidence in finding["evidence"]:

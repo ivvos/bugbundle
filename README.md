@@ -142,10 +142,22 @@ bugbundle collect wifi --force --output report.md
 # Set the per-command timeout in seconds
 bugbundle collect wifi --timeout 10
 
+# Disable terminal styling (NO_COLOR and TERM=dumb are also honoured)
+bugbundle --no-color collect wifi
+
 # List available modules and print the installed version
 bugbundle modules
 bugbundle --version
 ```
+
+In an interactive terminal, BugBundle opens with a title-card banner
+("present day. present time.") and frames the report with an "at a glance"
+summary panel — findings by severity, wireless state, service state and
+redaction count — followed by a styled preview. Sections are numbered as
+`layer 00`, `layer 01`, `layer 02` in the terminal chrome. Styling is disabled
+automatically when output is piped or redirected, so `--stdout` always emits
+clean Markdown or JSON. The Markdown report itself opens with an italic
+epigraph and an "At a glance" verdict table.
 
 ### Safe output handling
 

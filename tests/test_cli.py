@@ -175,6 +175,73 @@ def test_keyboard_interrupt_declines_write(tmp_path, monkeypatch):
     assert not destination.exists()
 
 
+def test_plain_output_contains_no_ansi(tmp_path):
+    out = io.StringIO()
+    code = main(
+        ["collect", "wifi", "--output", str(tmp_path / "plain.md"), "--yes"],
+        stdout=out,
+        stderr=io.StringIO(),
+        interactive=False,
+        runner=FakeRunner(),
+        redactor=make_redactor(),
+    )
+    assert code == 0
+    assert "\033[" not in out.getvalue()
+
+
+def test_modules_color_mode_renders_layer_chrome(monkeypatch):
+    for name in ("NO_COLOR", "TERM"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    out = io.StringIO()
+    code = main(["modules"], stdout=out, stderr=io.StringIO())
+    assert code == 0
+    rendered = out.getvalue()
+    assert "B U G B U N D L E" in rendered
+    assert "wifi" in rendered
+    assert "bluetooth" in rendered
+
+
+def test_colored_terminal_renders_banner_and_glance(tmp_path, monkeypatch):
+    for name in ("NO_COLOR", "TERM"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    destination = tmp_path / "cool.md"
+    out = io.StringIO()
+    code = main(
+        ["collect", "wifi", "--output", str(destination), "--yes"],
+        stdout=out,
+        stderr=io.StringIO(),
+        interactive=False,
+        runner=FakeRunner(),
+        redactor=make_redactor(),
+    )
+    assert code == 0
+    rendered = out.getvalue()
+    assert "\033[" in rendered
+    assert "B U G B U N D L E" in rendered
+    assert "at a glance" in rendered
+    # ANSI styling is terminal chrome only; the report file stays clean.
+    assert "\033[" not in destination.read_text()
+
+
+def test_no_color_flag_disables_styling(tmp_path, monkeypatch):
+    for name in ("NO_COLOR", "TERM"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    out = io.StringIO()
+    code = main(
+        ["--no-color", "collect", "wifi", "--output", str(tmp_path / "x.md"), "--yes"],
+        stdout=out,
+        stderr=io.StringIO(),
+        interactive=False,
+        runner=FakeRunner(),
+        redactor=make_redactor(),
+    )
+    assert code == 0
+    assert "\033[" not in out.getvalue()
+
+
 def test_real_end_to_end_module_run():
     """Deterministic assertions only; no assumption about host network state."""
     result = _module("collect", "wifi", "--stdout", "--format", "json", "--timeout", "4")
