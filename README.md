@@ -4,7 +4,7 @@
 
 ### Privacy-first Linux diagnostics for better bug reports.
 
-Turn Wi-Fi troubleshooting data into a clear support report — inspect it locally before you share it.
+Privacy-first Linux Wi-Fi diagnostics CLI that collects system, network, adapter, and driver context, redacts identifiers, and creates reviewable Markdown or JSON support reports.
 
 <p>
   <a href="https://github.com/ivvos/bugbundle/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ivvos/bugbundle?style=flat-square&color=7c3aed"></a>
