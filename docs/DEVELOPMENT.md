@@ -74,3 +74,17 @@ are designed for this extension.
 - `python -m bugbundle collect wifi --stdout --format json` works on Arch Linux
 - `python -m bugbundle collect wifi --include-logs --stdout` leaks no secrets
 - README, privacy policy and limitations are updated
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the test suite on Python 3.10–3.13 on
+`ubuntu-latest`, builds the wheel and sdist, and smoke-tests the installed
+wheel in a clean virtual environment. The workflow uses read-only repository
+permissions and requires no secrets.
+
+## Static checks
+
+The test suite itself enforces several invariants statically
+(`tests/test_privacy.py`): no network imports, no `shell=True`, `subprocess`
+used only in the command runner, no credential paths in collectors, and no
+privileged or mutating commands.

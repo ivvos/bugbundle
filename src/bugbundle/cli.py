@@ -48,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--stdout", action="store_true", help="print the report instead of writing a file"
     )
     wifi.add_argument("--yes", action="store_true", help="skip the write confirmation prompt")
+    wifi.add_argument("--force", action="store_true", help="overwrite existing output file without prompting")
     wifi.add_argument(
         "--timeout", type=float, default=5.0, help="per-command timeout in seconds (default: 5)"
     )
@@ -127,17 +128,32 @@ def _collect_wifi(
 
     write_report = True
     is_interactive = interactive if interactive is not None else sys.stdin.isatty()
-    if is_interactive and not args.yes:
+
+    destination = args.output or _default_output(extension)
+
+    # Check if file exists and handle overwrite
+    if destination.exists() and not args.force:
+        if is_interactive and not args.yes:
+            try:
+                answer = input(f"File {destination} exists. Overwrite? [y/N]: ")
+            except (EOFError, KeyboardInterrupt):
+                answer = "n"
+            write_report = answer.strip().lower() in {"y", "yes"}
+        else:
+            print(f"error: {destination} already exists (use --force to overwrite)", file=stderr)
+            return 1
+
+    if is_interactive and not args.yes and not destination.exists():
         try:
             answer = input(f"Write this report to disk? [y/N]: ")
         except (EOFError, KeyboardInterrupt):
             answer = "n"
         write_report = answer.strip().lower() in {"y", "yes"}
+
     if not write_report:
         print("No file was written. Nothing was uploaded.", file=out)
         return 1
 
-    destination = args.output or _default_output(extension)
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(text, encoding="utf-8")

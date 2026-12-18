@@ -86,6 +86,9 @@ def parse_lspci_nnk(text: str) -> list[AdapterInfo]:
                 if NETWORK_WORDS.search(class_part) and rest.strip():
                     clean = rest.strip()
             vendor, device = _split_vendor(clean)
+            # Remove PCI IDs from device field if present (they're in pci_ids)
+            if device:
+                device = PCI_ID_RE.sub("", device).strip(" -")
             current = AdapterInfo(
                 name=clean or description,
                 vendor=vendor,

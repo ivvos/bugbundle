@@ -27,6 +27,24 @@ def test_mac_is_redacted_but_oui_is_preserved(redactor):
     assert "11:22:33" not in redactor.redact_text(TEST_MAC)
 
 
+def test_mac_dot_separated_is_redacted(redactor):
+    # Regression: MAC_RE previously only matched ':' and '-' separators.
+    assert redactor.redact_text("aa.bb.cc.11.22.33") == "aa.bb.cc.xx.xx.xx"
+    assert "11.22.33" not in redactor.redact_text("aa.bb.cc.11.22.33")
+
+
+def test_mac_without_separator_is_redacted(redactor):
+    # Regression: 12-char hex MACs (no separator) leaked unredacted.
+    assert redactor.redact_text("aabbcc112233") == "aa:bb:cc:xx:xx:xx"
+    assert redactor.redact_text("AABBCC112233") == "AA:BB:CC:xx:xx:xx"
+
+
+def test_mac_dot_and_nosep_redaction_is_idempotent(redactor):
+    for value in ("aa.bb.cc.11.22.33", "aabbcc112233"):
+        once = redactor.redact_text(value)
+        assert redactor.redact_text(once) == once
+
+
 def test_mac_redaction_is_idempotent(redactor):
     once = redactor.redact_text(TEST_MAC)
     assert redactor.redact_text(once) == once

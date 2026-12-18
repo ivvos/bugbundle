@@ -59,6 +59,31 @@ def test_rfkill_json_parsing_and_summary():
     assert len(status.wlan_devices) == 1
 
 
+def test_rfkill_json_numeric_blocked_states():
+    # Regression: rfkill -J can emit "1"/"0" instead of "blocked"/"unblocked".
+    entries = parse_rfkill_json(
+        {"rfkilldevices": [{"type": "wlan", "device": "phy0", "soft": "1", "hard": "0"}]}
+    )
+    assert entries[0]["soft_blocked"] is True
+    assert entries[0]["hard_blocked"] is False
+    status = summarize_radio(entries, "rfkill -J")
+    assert status.soft_blocked is True
+    assert status.hard_blocked is False
+
+
+def test_service_failed_state_is_preserved():
+    # Regression: a service in "failed" state was reported as "inactive"
+    # because stdout was only read when the exit code was 0.
+    from bugbundle.collector.wireless import collect_services, summarize_radio
+
+    runner = FakeRunner(
+        {("systemctl", "is-active", "NetworkManager"): result(("systemctl",), "failed", ok=False, exit_code=1)}
+    )
+    services, _, _ = collect_services(runner, make_redactor(), summarize_radio([], "test"))
+    assert services.network_manager.state == "failed"
+    assert services.network_manager.available is True
+
+
 def test_rfkill_text_parsing_and_blocked_state():
     entries = parse_rfkill_text(RFKILL_TEXT)
     status = summarize_radio(entries, "rfkill list")

@@ -123,6 +123,58 @@ def test_invalid_timeout_returns_usage_error():
     assert code == 2
 
 
+def test_existing_file_not_overwritten_without_force(tmp_path):
+    # Regression: output path was silently overwritten. Without --force in a
+    # non-interactive context the command must refuse and exit non-zero.
+    destination = tmp_path / "existing.md"
+    destination.write_text("user data")
+    err = io.StringIO()
+    code = main(
+        ["collect", "wifi", "--output", str(destination), "--yes"],
+        stdout=io.StringIO(),
+        stderr=err,
+        interactive=False,
+        runner=FakeRunner(),
+        redactor=make_redactor(),
+    )
+    assert code == 1
+    assert destination.read_text() == "user data"
+    assert "already exists" in err.getvalue()
+
+
+def test_force_overwrites_existing_file(tmp_path):
+    destination = tmp_path / "existing.md"
+    destination.write_text("old content")
+    code = main(
+        ["collect", "wifi", "--output", str(destination), "--yes", "--force"],
+        stdout=io.StringIO(),
+        stderr=io.StringIO(),
+        interactive=False,
+        runner=FakeRunner(),
+        redactor=make_redactor(),
+    )
+    assert code == 0
+    assert "BugBundle Wi-Fi Diagnostic Report" in destination.read_text()
+
+
+def test_keyboard_interrupt_declines_write(tmp_path, monkeypatch):
+    destination = tmp_path / "kb.md"
+
+    def raise_interrupt(*_):
+        raise KeyboardInterrupt()
+
+    monkeypatch.setattr("builtins.input", raise_interrupt)
+    code = main(
+        ["collect", "wifi", "--output", str(destination)],
+        stdout=io.StringIO(),
+        interactive=True,
+        runner=FakeRunner(),
+        redactor=make_redactor(),
+    )
+    assert code == 1
+    assert not destination.exists()
+
+
 def test_real_end_to_end_module_run():
     """Deterministic assertions only; no assumption about host network state."""
     result = _module("collect", "wifi", "--stdout", "--format", "json", "--timeout", "4")

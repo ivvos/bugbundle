@@ -104,6 +104,9 @@ bugbundle collect wifi --include-logs --output report-with-logs.md
 # Skip the confirmation prompt (useful in scripts)
 bugbundle collect wifi --yes --output report.md
 
+# Overwrite an existing report file without prompting
+bugbundle collect wifi --force --output report.md
+
 # Change the per-command timeout (seconds)
 bugbundle collect wifi --timeout 10
 
@@ -116,7 +119,17 @@ python -m bugbundle --version
 In an interactive terminal, BugBundle prints a report preview and asks before
 writing a file. When stdin is not a terminal (for example in a script), it
 writes directly; use `--stdout` to avoid creating files entirely. Reports are
-written with `0600` permissions.
+written with `0600` permissions. An existing output file is **never** silently
+overwritten: in a non-interactive context the command refuses and exits non-zero
+unless `--force` is given.
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Report generated and written (or printed with `--stdout`) |
+| `1` | Report not written: declined at the prompt, write error, or existing file without `--force` |
+| `2` | Usage error (for example `--timeout 0` or an invalid argument) |
 
 ---
 

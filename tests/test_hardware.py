@@ -36,6 +36,16 @@ def test_lspci_parsing_finds_wireless_adapter():
     assert wifi.vendor == "Intel Corporation"
 
 
+def test_lspci_device_field_excludes_pci_ids():
+    # Regression: the device field previously retained "[8086:24f3]" even
+    # though the same IDs are already exposed in pci_ids.
+    adapters = parse_lspci_nnk(LSPCI_OUTPUT)
+    wifi = adapters[1]
+    assert "[" not in (wifi.device or "")
+    assert wifi.device == "Wireless 8260"
+    assert wifi.pci_ids == "8086:24f3"
+
+
 def test_lsusb_parsing_filters_non_network_devices():
     adapters = parse_lsusb(LSUSB_OUTPUT)
     assert len(adapters) == 1

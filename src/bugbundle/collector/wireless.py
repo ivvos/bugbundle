@@ -89,12 +89,14 @@ def parse_rfkill_json(payload: Any) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for entry in entries:
         if isinstance(entry, dict):
+            soft = str(entry.get("soft", "")).lower()
+            hard = str(entry.get("hard", "")).lower()
             result.append(
                 {
                     "device": str(entry.get("device", "unknown")),
                     "type": str(entry.get("type", "unknown")),
-                    "soft_blocked": str(entry.get("soft", "")).lower() == "blocked",
-                    "hard_blocked": str(entry.get("hard", "")).lower() == "blocked",
+                    "soft_blocked": soft in {"blocked", "1", "true", "yes"},
+                    "hard_blocked": hard in {"blocked", "1", "true", "yes"},
                 }
             )
     return result
@@ -274,7 +276,10 @@ def _service_state(
     runner: CommandRunner, redactor: Redactor, unit: str, issues: list[CommandIssue]
 ) -> ServiceState:
     result = runner.run(["systemctl", "is-active", unit])
-    state = result.stdout.strip().lower() if result.ok else "inactive"
+    # systemctl is-active outputs the state to stdout regardless of exit code.
+    # Exit codes: 0=active, 1=inactive/failed/activating/deactivating, 3=inactive, 4=not installed
+    # Always use stdout for the actual state.
+    state = result.stdout.strip().lower()
     if state not in {"active", "inactive", "activating", "deactivating", "failed", "unknown"}:
         state = "unknown"
     available = runner.has("systemctl") and state != "unknown"

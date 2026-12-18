@@ -20,8 +20,16 @@ from collections import Counter
 from typing import Any
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+# Matches colon-separated (aa:bb:cc:11:22:33), hyphen-separated (aa-bb-cc-11-22-33),
+# dot-separated (aa.bb.cc.11.22.33), and no-separator (aabbcc112233) MAC addresses.
 MAC_RE = re.compile(
-    r"(?<![0-9A-Fa-f:.\-])((?:[0-9A-Fa-f]{2}[:\-]){5}[0-9A-Fa-f]{2})(?![0-9A-Fa-f:.\-])"
+    r"(?<![0-9A-Fa-f:.\-])"
+    r"("
+    r"(?:[0-9A-Fa-f]{2}[:.\-]){5}[0-9A-Fa-f]{2}"
+    r"|"
+    r"[0-9A-Fa-f]{12}"
+    r")"
+    r"(?![0-9A-Fa-f:.\-])"
 )
 IPV4_RE = re.compile(r"(?<![\d.])((?:\d{1,3}\.){3}\d{1,3})(?:/(\d{1,2}))?(?![\d.])")
 IPV6_RE = re.compile(
@@ -170,8 +178,20 @@ class Redactor:
 
     def _replace_mac(self, match: re.Match[str]) -> str:
         mac = match.group(1)
-        sep = ":" if ":" in mac else "-"
-        octets = re.split(r"[:-]", mac)
+        # Determine separator and split into octets
+        if ":" in mac:
+            sep = ":"
+            octets = mac.split(":")
+        elif "-" in mac:
+            sep = "-"
+            octets = mac.split("-")
+        elif "." in mac:
+            sep = "."
+            octets = mac.split(".")
+        else:
+            # No separator: 12 hex chars
+            sep = ":"
+            octets = [mac[i : i + 2] for i in range(0, 12, 2)]
         # Keep the OUI (first three octets) so vendor-level diagnosis remains
         # possible, while the device-specific tail is destroyed.
         return self._hit("mac", sep.join(octets[:3] + ["xx", "xx", "xx"]))
