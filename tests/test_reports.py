@@ -44,6 +44,17 @@ def test_markdown_report_structure(make_report, redactor):
     assert_no_secrets(text)
 
 
+def test_findings_include_next_steps(make_report, redactor):
+    payload = json.loads(json_report.render(make_report(), redactor))
+    findings = payload["diagnostics"]["findings"]
+    assert findings
+    for finding in findings:
+        assert isinstance(finding["next_step"], str) and finding["next_step"].strip()
+    text = markdown.render(make_report(), redactor)
+    assert "- **Next step:**" in text
+    assert "- **Category:**" in text
+
+
 def test_markdown_has_at_a_glance_summary(make_report, redactor):
     text = markdown.render(make_report(), redactor)
     assert text.index("## At a glance") < text.index("## 1. Report metadata")

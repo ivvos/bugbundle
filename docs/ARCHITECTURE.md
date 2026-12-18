@@ -20,7 +20,8 @@ There is no network layer and no upload path.
 
 | Path | Responsibility |
 | --- | --- |
-| `cli.py` | Argument parsing, preview/confirmation, file output |
+| `cli.py` | Argument parsing, banner/glance panel, preview/confirmation, file output |
+| `ui.py` | TTY-aware terminal styling (colour depth, NO_COLOR), banner, panels |
 | `models.py` | Dataclasses for all collected data and findings |
 | `utils/commands.py` | Allow-listed, timeout-bounded, non-shell subprocess execution |
 | `utils/fs.py` | Small-file reads with forbidden credential paths |
@@ -30,7 +31,7 @@ There is no network layer and no upload path.
 | `collector/wireless.py` | `iw dev`, rfkill, nmcli, iwd |
 | `collector/hardware.py` | lspci, lsusb, ethtool, modinfo, sysfs drivers |
 | `collector/logs.py` | Opt-in journalctl excerpts only |
-| `collector/findings.py` | Confirmed/possible finding rules |
+| `collector/findings.py` | Confirmed/possible finding rules with safe `next_step` guidance |
 | `collector/wifi.py` | Orchestration of the above |
 | `reporter/*` | Shared payload finalisation, Markdown and JSON rendering |
 

@@ -154,6 +154,7 @@ class Finding:
     title: str
     detail: str
     evidence: list[str] = field(default_factory=list)
+    next_step: str = ""
 
 
 @dataclass

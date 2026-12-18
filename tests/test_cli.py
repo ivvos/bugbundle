@@ -39,6 +39,14 @@ def test_module_version_and_modules_command():
     assert "bluetooth" in modules.stdout
 
 
+def test_module_help_shows_examples_and_epigraph():
+    result = _module("--help")
+    assert result.returncode == 0
+    assert "bugbundle collect wifi" in result.stdout
+    assert "exit codes" in result.stdout
+    assert "present day. present time." in result.stdout
+
+
 def test_collect_stdout_prints_valid_json():
     out = io.StringIO()
     runner = FakeRunner()
@@ -221,6 +229,12 @@ def test_colored_terminal_renders_banner_and_glance(tmp_path, monkeypatch):
     assert "\033[" in rendered
     assert "B U G B U N D L E" in rendered
     assert "at a glance" in rendered
+    assert "trace" in rendered
+    assert (
+        "no confirmed problems" in rendered
+        or "action recommended" in rendered
+        or "not enough evidence" in rendered
+    )
     # ANSI styling is terminal chrome only; the report file stays clean.
     assert "\033[" not in destination.read_text()
 

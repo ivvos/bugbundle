@@ -175,7 +175,25 @@ class Console:
         )
         self.line()
 
-    def panel(self, title: str, rows: Iterable[str], *, width: int | None = None) -> None:
+    def _panel_row(self, row: object, inner: int) -> str:
+        if isinstance(row, str):
+            text = row if len(row) <= inner else row[: inner - 1] + "\u2026"
+            return self.paint(text.ljust(inner), WHITE)
+        label, segments = row  # type: ignore[misc]
+        label_text = f"{label:<10} "
+        value_plain = "".join(text for text, _ in segments)
+        plain = label_text + value_plain
+        if len(plain) > inner:
+            clipped = plain[: inner - 1] + "\u2026"
+            return self.paint(clipped.ljust(inner), WHITE)
+        pad = " " * (inner - len(plain))
+        styled_label = self.paint(label_text, PINK)
+        styled_value = "".join(
+            self.paint(text, *tokens) for text, tokens in segments
+        )
+        return styled_label + styled_value + pad
+
+    def panel(self, title: str, rows: Iterable[object], *, width: int | None = None) -> None:
         width = width or terminal_width()
         inner = width - 4
         heading = f"\u2500 {title} "
@@ -187,14 +205,7 @@ class Console:
             + self.paint("\u2500" * pad + "\u256e", RED)
         )
         for row in rows:
-            text = row if len(row) <= inner else row[: inner - 1] + "\u2026"
-            self.line(
-                border
-                + " "
-                + self.paint(text.ljust(inner), WHITE)
-                + " "
-                + border
-            )
+            self.line(border + " " + self._panel_row(row, inner) + " " + border)
         self.line(self.paint("\u2570" + "\u2500" * (width - 2) + "\u256f", RED))
 
     def rule(self, label: str = "") -> None:

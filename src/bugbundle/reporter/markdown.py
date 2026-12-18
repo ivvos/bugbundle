@@ -309,12 +309,16 @@ def render(report: Report, redactor: Redactor) -> str:
         for finding in selected:
             glyph = SEVERITY_GLYPH.get(finding["severity"], "\u25cf")
             lines.append(
-                f"- **{glyph} [{finding['severity'].upper()}] {finding['title']}** "
-                f"({finding['category']}) — {finding['detail']}"
+                f"#### {glyph} [{finding['severity'].upper()}] {finding['title']}"
             )
+            lines.append("")
+            lines.append(f"- **Category:** {finding['category']}")
+            lines.append(f"- **Detail:** {finding['detail']}")
             for evidence in finding["evidence"]:
-                lines.append(f"  - Evidence: {evidence}")
-        lines.append("")
+                lines.append(f"- **Evidence:** {evidence}")
+            if finding.get("next_step"):
+                lines.append(f"- **Next step:** {finding['next_step']}")
+            lines.append("")
 
     # 8. Command issues + utilities
     lines += _section(8, "Command execution issues")

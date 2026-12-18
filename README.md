@@ -152,8 +152,8 @@ bugbundle --version
 
 In an interactive terminal, BugBundle opens with a title-card banner
 ("present day. present time.") and frames the report with an "at a glance"
-summary panel — findings by severity, wireless state, service state and
-redaction count — followed by a styled preview. Sections are numbered as
+summary panel — verdict, findings by severity, wireless state, service state,
+redaction count and trace time — followed by a styled preview. Sections are numbered as
 `layer 00`, `layer 01`, `layer 02` in the terminal chrome. Styling is disabled
 automatically when output is piped or redirected, so `--stdout` always emits
 clean Markdown or JSON. The Markdown report itself opens with an italic
@@ -165,6 +165,7 @@ epigraph and an "At a glance" verdict table.
 - Existing report files are never silently overwritten. Use `--force` to replace one.
 - In non-interactive use, BugBundle writes directly unless `--stdout` is selected.
 - Findings distinguish confirmed observations from possible causes; they do not claim to have fixed a problem.
+- Every finding includes a safe `next_step` you can act on yourself; BugBundle never applies it.
 
 ## Privacy by design
 

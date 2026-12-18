@@ -6,6 +6,7 @@ import argparse
 import os
 import platform
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, TextIO
@@ -15,7 +16,19 @@ from .collector.wifi import collect_wifi_report
 from .models import Finding, Report
 from .privacy import Redactor
 from .reporter import json_report, markdown
-from .ui import BOLD, DIM, PINK, RED, SEVERITY_STYLE, Console
+from .ui import (
+    BOLD,
+    CYAN,
+    DIM,
+    GREEN,
+    GREY,
+    PINK,
+    RED,
+    SEVERITY_STYLE,
+    WHITE,
+    YELLOW,
+    Console,
+)
 from .utils.commands import CommandRunner
 
 PREVIEW_LINES = 18
@@ -29,6 +42,17 @@ def build_parser() -> argparse.ArgumentParser:
             "Privacy-first Linux diagnostics. Reports are generated locally; "
             "nothing is uploaded."
         ),
+        epilog=(
+            "examples:\n"
+            "  bugbundle collect wifi                     interactive preview + report\n"
+            "  bugbundle collect wifi --include-logs      opt-in redacted journal excerpts\n"
+            "  bugbundle collect wifi --stdout -f json    machine-readable output\n"
+            "\n"
+            "exit codes: 0 success \u00b7 1 report not written \u00b7 2 usage error\n"
+            "\n"
+            "present day. present time."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"bugbundle {__version__}")
     parser.add_argument(
@@ -100,47 +124,108 @@ def _severity_counts(findings: list[Finding]) -> dict[str, int]:
     return counts
 
 
-def _glance_rows(report: Report, redactor: Redactor) -> list[str]:
-    """Build the plain-text rows shown in the terminal 'at a glance' panel."""
+def _glance_rows(report: Report, redactor: Redactor, elapsed: float | None = None) -> list[object]:
+    """Build styled rows for the terminal 'at a glance' panel.
+
+    Each non-string row is ``(label, [(text, tokens), ...])`` so colour is
+    applied only after the visible width has been computed.
+    """
     severity = _severity_counts(report.findings)
-    confirmed = sum(1 for f in report.findings if f.status == "confirmed")
+    confirmed_findings = [f for f in report.findings if f.status == "confirmed"]
+    confirmed = len(confirmed_findings)
     possible = sum(1 for f in report.findings if f.status == "possible")
 
-    parts: list[str] = []
+    if any(f.severity in {"error", "warning"} for f in confirmed_findings):
+        verdict = [("\u2716 action recommended", (RED, BOLD))]
+    elif confirmed:
+        verdict = [("\u2714 no confirmed problems", (CYAN, BOLD))]
+    else:
+        verdict = [("\u25cc not enough evidence", (GREY,))]
+
+    severity_segments: list[tuple[str, tuple[str, ...]]] = []
     for name in SEVERITY_ORDER:
         count = severity.get(name, 0)
-        if count:
-            glyph = SEVERITY_STYLE.get(name, ("?", ""))[0]
-            if name == "info":
-                label = "info"
-            else:
-                label = name if count == 1 else f"{name}s"
-            parts.append(f"{glyph} {count} {label}")
+        if not count:
+            continue
+        glyph, role = SEVERITY_STYLE.get(name, ("?", GREY))
+        if name == "info":
+            label = "info"
+        else:
+            label = name if count == 1 else f"{name}s"
+        if severity_segments:
+            severity_segments.append((" \u00b7 ", (GREY,)))
+        severity_segments.append((f"{glyph} {count} {label}", (role,)))
+    if not severity_segments:
+        severity_segments = [("none", (GREY,))]
 
     device = report.wireless_devices[0] if report.wireless_devices else None
     if device is None:
-        wireless = "not detected"
-    elif device.channel:
-        wireless = f"{device.interface} \u00b7 channel {device.channel}"
+        wireless: list[tuple[str, tuple[str, ...]]] = [("not detected", (GREY,))]
     else:
-        wireless = device.interface
+        wireless = [(device.interface, (WHITE, BOLD))]
+        if device.channel:
+            wireless += [(" \u00b7 channel ", (GREY,)), (str(device.channel), (WHITE,))]
 
     services = report.services
-    service_line = (
-        f"NetworkManager {services.network_manager.state} "
-        f"\u00b7 radio {services.wifi_radio}"
-    )
+    nm_state = services.network_manager.state
+    state_tokens = {
+        "active": (GREEN, BOLD),
+        "failed": (RED, BOLD),
+        "activating": (YELLOW,),
+        "deactivating": (YELLOW,),
+        "inactive": (GREY,),
+    }.get(nm_state, (GREY,))
+    radio = services.wifi_radio
+    if radio == "enabled":
+        radio_tokens: tuple[str, ...] = (GREEN,)
+    elif radio == "disabled":
+        radio_tokens = (RED,)
+    else:
+        radio_tokens = (GREY,)
+    service_segments = [
+        ("NetworkManager ", (GREY,)),
+        (nm_state, state_tokens),
+        (" \u00b7 radio ", (GREY,)),
+        (radio, radio_tokens),
+    ]
 
     redactions = sum(redactor.summary().get("redacted_values", {}).values())
     logs = "included (opt-in)" if report.logs else "excluded (default)"
-
-    return [
-        f"findings   {' \u00b7 '.join(parts) or 'none'}",
-        f"status     {confirmed} confirmed \u00b7 {possible} possible",
-        f"wireless   {wireless}",
-        f"service    {service_line}",
-        f"privacy    {redactions} values redacted \u00b7 logs {logs}",
+    privacy_segments = [
+        (f"{redactions} values redacted", (WHITE,)),
+        (" \u00b7 logs ", (GREY,)),
+        (logs, (WHITE,)),
     ]
+
+    rows: list[object] = [
+        ("verdict", verdict),
+        ("findings", severity_segments),
+        (
+            "status",
+            [
+                (f"{confirmed} confirmed", (WHITE,)),
+                (" \u00b7 ", (GREY,)),
+                (f"{possible} possible", (GREY,)),
+            ],
+        ),
+        ("wireless", wireless),
+        ("service", service_segments),
+        ("privacy", privacy_segments),
+    ]
+    if elapsed is not None:
+        rows.append(
+            (
+                "trace",
+                [
+                    (f"{elapsed:.2f}s", (WHITE,)),
+                    (" \u00b7 ", (GREY,)),
+                    (f"{len(report.interfaces)} interfaces", (WHITE,)),
+                    (" \u00b7 ", (GREY,)),
+                    (f"{len(report.wireless_devices)} wireless", (WHITE,)),
+                ],
+            )
+        )
+    return rows
 
 
 def _print_preview(console: Console, text: str) -> None:
@@ -176,12 +261,14 @@ def _collect_wifi(
         console.banner(__version__)
         console.status("reading the local layer\u2026")
 
+    started = time.monotonic()
     try:
         report = collect_wifi_report(
             active_runner,
             active_redactor,
             include_logs=args.include_logs,
         )
+        elapsed = time.monotonic() - started
         if _output_format(args) == "json":
             text = json_report.render(report, active_redactor)
             extension = "json"
@@ -198,7 +285,10 @@ def _collect_wifi(
 
     if console.color:
         console.line()
-        console.panel("layer 01 // at a glance", _glance_rows(report, active_redactor))
+        console.panel(
+            "layer 01 // at a glance",
+            _glance_rows(report, active_redactor, elapsed),
+        )
         console.line()
 
     _print_preview(console, text)

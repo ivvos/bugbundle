@@ -47,3 +47,22 @@ def test_colored_console_emits_ansi():
     console.banner("0.1.0")
     console.ok("done")
     assert "\033[" in stream.getvalue()
+
+
+def test_colored_panel_rows_stay_aligned():
+    import re
+
+    from bugbundle.ui import BOLD, CYAN
+
+    stream = io.StringIO()
+    console = Console(stream, color=True)
+    console.panel(
+        "layer 01 // at a glance",
+        [
+            ("verdict", [("no confirmed problems", (CYAN, BOLD))]),
+            ("findings", [("2 info", (CYAN,))]),
+        ],
+        width=50,
+    )
+    plain = [re.sub(r"\x1b\[[0-9;]*m", "", line) for line in stream.getvalue().splitlines()]
+    assert len({len(line) for line in plain}) == 1
