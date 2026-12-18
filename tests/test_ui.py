@@ -49,6 +49,34 @@ def test_colored_console_emits_ansi():
     assert "\033[" in stream.getvalue()
 
 
+def test_sources_avoid_312_only_fstring_expressions():
+    """Guard: f-string expressions must stay compatible with Python 3.10/3.11."""
+    import io
+    import pathlib
+    import token
+    import tokenize
+
+    if not hasattr(tokenize, "FSTRING_START"):
+        return  # Python 3.10/3.11 reject the syntax before this guard is needed
+
+    root = pathlib.Path(__file__).resolve().parents[1] / "src"
+    violations: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        source = path.read_text(encoding="utf-8")
+        depth = 0
+        for tok in tokenize.generate_tokens(io.StringIO(source).readline):
+            if tok.type == tokenize.FSTRING_START:
+                depth += 1
+            elif tok.type == tokenize.FSTRING_END:
+                depth -= 1
+            elif depth > 0:
+                if tok.type == token.STRING and "\\" in tok.string:
+                    violations.append(f"{path}:{tok.start[0]} (backslash)")
+                elif tok.type == token.COMMENT:
+                    violations.append(f"{path}:{tok.start[0]} (comment)")
+    assert not violations, violations
+
+
 def test_colored_panel_rows_stay_aligned():
     import re
 

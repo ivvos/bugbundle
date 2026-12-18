@@ -223,20 +223,25 @@ class Console:
         )
 
     def ok(self, text: str) -> None:
-        self.line(f"  {self.paint('\u2714', CYAN, BOLD)} {self.paint(text, WHITE)}")
+        check = self.paint("\u2714", CYAN, BOLD)
+        label = self.paint(text, WHITE)
+        self.line(f"  {check} {label}")
 
     def warn(self, text: str) -> None:
-        self.line(f"  {self.paint('\u25b2', YELLOW)} {self.paint(text, WHITE)}")
+        mark = self.paint("\u25b2", YELLOW)
+        label = self.paint(text, WHITE)
+        self.line(f"  {mark} {label}")
 
     def error(self, text: str) -> None:
-        self.line(f"  {self.paint('\u2716', RED, BOLD)} {self.paint(text, PINK)}")
+        mark = self.paint("\u2716", RED, BOLD)
+        label = self.paint(text, PINK)
+        self.line(f"  {mark} {label}")
 
     def hint(self, text: str) -> None:
         self.line(self.paint(f"  {text}", GREY))
 
     def ask(self, question: str, *, default: str = "n") -> str:
-        prompt = (
-            f"  {self.paint('?', RED, BOLD)} {self.paint(question, WHITE)} "
-            f"{self.paint(f'[{default}]', GREY)} "
-        )
-        return input(prompt)
+        mark = self.paint("?", RED, BOLD)
+        prompt_text = self.paint(question, WHITE)
+        default_text = self.paint(f"[{default}]", GREY)
+        return input(f"  {mark} {prompt_text} {default_text} ")
